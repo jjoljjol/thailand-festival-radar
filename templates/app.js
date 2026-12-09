@@ -154,6 +154,18 @@
     wrap.innerHTML = html;
   }
 
+  // Month end must be computed in ICT (UTC+7), not the viewer's timezone.
+  // Using local time made a 12/31 event fall outside "this month" for anyone
+  // east of UTC+7 (e.g. KST): the local end-of-month was earlier than the
+  // event's ICT midnight.
+  function ictMonthEnd(baseDate) {
+    var y = Number(baseDate.slice(0, 4));
+    var m = Number(baseDate.slice(5, 7));
+    var lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    var day = (lastDay < 10 ? "0" : "") + lastDay;
+    return new Date(baseDate.slice(0, 7) + "-" + day + "T23:59:59+07:00");
+  }
+
   function inPeriod(ev) {
     var s = state.summary;
     if (!s) return true;
@@ -169,7 +181,7 @@
       to = new Date(base.getTime() + 6 * 86400000);
     } else if (state.period === "month") {
       from = base;
-      to = new Date(base.getFullYear(), base.getMonth() + 1, 0, 0, 0, 0);
+      to = ictMonthEnd(s.baseDate);
     } else {
       return true;
     }
