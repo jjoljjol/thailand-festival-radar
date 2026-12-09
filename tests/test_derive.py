@@ -12,7 +12,10 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "scripts"))
 import derive  # noqa: E402
 
 ROOT = os.path.join(os.path.dirname(__file__), "..")
+# 로컬 .venv가 있으면 그 인터프리터를, 없으면(CI 등) 현재 인터프리터를 쓴다.
 VENV_PY = os.path.join(ROOT, ".venv", "bin", "python")
+if not os.path.exists(VENV_PY):
+    VENV_PY = sys.executable
 
 
 def test_pm25_daily_aggregation():
