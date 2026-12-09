@@ -1,0 +1,38 @@
+# 비밀값 스캔 (gitleaks)
+#
+# 허브 jjoljjol/jjoljjol-agent-cowork 의 templates/ci/gitleaks.yml 과 같은 설정이다.
+# (허브는 private 이라 파일을 직접 복사하지 못해 같은 내용으로 다시 작성했다. 허브 원본과 동일하게 유지한다.)
+
+name: gitleaks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: gitleaks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  scan:
+    name: secret-scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout (전체 히스토리)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_ENABLE_COMMENTS: "false"
+          GITLEAKS_ENABLE_SUMMARY: "true"
