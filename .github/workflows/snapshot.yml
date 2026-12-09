@@ -1,0 +1,88 @@
+# Snapshot pipeline — Thailand Festival Radar.
+#
+# Daily: fetch (TAT + Open-Meteo) -> derive -> assemble _site/ -> deploy
+# to GitHub Pages. No commit is made; Pages is deployed from the artifact.
+#
+# KEEPALIVE: GitHub auto-disables scheduled workflows after 60 days of
+# repository inactivity. This workflow itself does NOT commit, so keep the
+# repo alive with occasional commits (or re-enable the schedule manually
+# under Actions > snapshot.yml if it ever goes quiet).
+#
+# First screen loads only the summary JSON; the service worker revalidates
+# data JSON stale-while-revalidate.
+name: snapshot
+
+on:
+  schedule:
+    # 23:00 UTC = 06:00 ICT (Asia/Bangkok)
+    - cron: "0 23 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Build and test only (no Pages deploy)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run tests
+        run: |
+          python -m pip install --quiet pytest
+          python -m pytest tests/ -q
+
+      - name: Fetch (live)
+        if: ${{ inputs.dry_run != true }}
+        run: python scripts/fetch.py
+
+      - name: Fetch (sample, dry run)
+        if: ${{ inputs.dry_run == true }}
+        run: python scripts/fetch.py --sample
+
+      - name: Derive
+        run: |
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            python scripts/derive.py --sample
+          else
+            python scripts/derive.py
+          fi
+
+      - name: Assemble _site
+        run: |
+          rm -rf _site
+          mkdir -p _site/data
+          cp templates/index.html templates/sources.html templates/disclaimer.html templates/privacy.html _site/
+          cp templates/styles.css templates/app.js templates/sw.js templates/manifest.json templates/icon.svg _site/
+          cp -r i18n _site/i18n
+          cp data/events.json data/summary.json _site/data/
+          echo "events: $(python -c "import json; print(json.load(open('data/events.json'))['total'])")"
+          ls -la _site _site/data
+
+      - name: Upload Pages artifact
+        if: ${{ inputs.dry_run != true }}
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Deploy to GitHub Pages
+        if: ${{ inputs.dry_run != true }}
+        id: deployment
+        uses: actions/deploy-pages@v4

@@ -19,6 +19,15 @@ node_modules/
 # 원본 캐시 (레포 커밋 금지)
 data/raw/
 
+# 생성 산출물 (워크플로가 매일 재생성 — 커밋 금지)
+data/fetched.json
+data/events.json
+data/summary.json
+data/fetched-live.json
+data/events-live.json
+data/summary-live.json
+_site/
+
 # OS / 에디터
 .DS_Store
 Thumbs.db
