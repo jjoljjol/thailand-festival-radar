@@ -3,7 +3,7 @@
  * the first screen loads only the summary JSON, then revalidates in the
  * background. No external origins are cached (no ads, no tracking).
  */
-const CACHE = "frth-v1";
+const CACHE = "frth-v2";
 const SHELL = [
   "./",
   "index.html",
