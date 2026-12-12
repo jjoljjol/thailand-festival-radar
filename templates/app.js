@@ -29,6 +29,12 @@
     return typeof cur === "string" ? cur : path;
   }
 
+  function sourceLabelFor(v) {
+    if (v === "TAT 공식") return t("card.sourceL1");
+    if (v === "AIorSI 편집") return t("card.sourceL3");
+    return v;
+  }
+
   function esc(s) {
     return String(s == null ? "" : s)
       .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
@@ -217,8 +223,8 @@
       : (ev.free === true ? esc(t("detail.free")) : esc(t("detail.feeUnknown")));
     rows += "<dt>" + esc(t("detail.fee")) + "</dt><dd>" + fee + "</dd>";
     rows += "<dt>" + esc(t("detail.source")) + "</dt><dd>" +
-      (ev.sourceUrl ? '<a href="' + esc(ev.sourceUrl) + '" target="_blank" rel="noopener">' + esc(ev.sourceLabel || ev.source || "") + "</a>"
-                    : esc(ev.sourceLabel || ev.source || "")) + "</dd>";
+      (ev.sourceUrl ? '<a href="' + esc(ev.sourceUrl) + '" target="_blank" rel="noopener">' + esc(sourceLabelFor(ev.sourceLabel || ev.source || "")) + "</a>"
+                    : esc(sourceLabelFor(ev.sourceLabel || ev.source || ""))) + "</dd>";
     rows += "<dt>" + esc(t("detail.baseDate")) + "</dt><dd>" + esc(fmtDateFull(state.summary ? state.summary.baseDate : "")) + "</dd>";
     var intro = ev.descriptionEn || ev.description || "";
     var notes = (ev.scoreNote || []).map(function (n) {
@@ -244,7 +250,7 @@
       var open = !!openDetails[key];
       var th = eventThName(ev);
       var precip = ev.precipProb == null ? t("weather.noData") : ev.precipProb + "%";
-      var badges = '<span class="badge source">' + esc(ev.sourceLabel || ev.source || "") + "</span>";
+      var badges = '<span class="badge source">' + esc(sourceLabelFor(ev.sourceLabel || ev.source || "")) + "</span>";
       if (ev.status === "tentative") badges += ' <span class="badge tentative">' + esc(t("card.tentative")) + "</span>";
       else if (ev.status === "confirmed") badges += ' <span class="badge source">' + esc(t("card.confirmed")) + "</span>";
       if (ev.highlight) badges += ' <span class="badge source">★</span>';
